@@ -131,5 +131,10 @@ def ledger_summary(rows):
 
 if __name__ == "__main__":
     import sys
-    os.environ.setdefault("SIM_PROVIDER_KEY", "unused-for-ledger-read")
-    print(json.dumps(ledger_summary(SimulatedProvider(sys.argv[1]).ledger()), indent=2))
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 -m render.provider <work folder>")
+    if not os.path.exists(os.path.join(sys.argv[1], "provider_ledger.db")):
+        sys.exit(f"no provider ledger in {sys.argv[1]}")
+    db = sqlite3.connect(os.path.join(sys.argv[1], "provider_ledger.db"))
+    rows = [dict(zip(("shot", "cost"), r)) for r in db.execute("select shot, cost from orders order by created")]
+    print(json.dumps(ledger_summary(rows), indent=2))
