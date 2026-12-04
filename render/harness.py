@@ -34,7 +34,7 @@ class Trace:
         self.path, self.proc = path, proc
 
     def __call__(self, event, shot=None, **detail):
-        rec = {"t": round(time.time(), 3), "proc": self.proc, "event": event, "shot": shot}
+        rec = {"t": time.time(), "proc": self.proc, "event": event, "shot": shot}
         rec.update(detail)
         with open(self.path, "a") as f:
             f.write(json.dumps(rec) + "\n")
