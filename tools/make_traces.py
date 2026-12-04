@@ -6,6 +6,7 @@ The code commit is recorded in each file; the run refuses to start on uncommitte
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -54,17 +55,23 @@ def main():
             tmp = tempfile.mkdtemp(prefix="trace-")
             work, trace = os.path.join(tmp, "work"), os.path.join(tmp, "trace.jsonl")
             meta = scenario(name, mode, work, trace)
-            events = []
+            timeline = []
             for line in open(trace):
                 e = json.loads(line)
                 if e["event"] in KEEP:
-                    events.append([e["proc"], e["event"], e["shot"]])
+                    timeline.append((e["t"], e["proc"], e["event"], e["shot"], None))
+            db = sqlite3.connect(os.path.join(work, "provider_ledger.db"))
+            for created, shot, cost in db.execute("select created, shot, cost from orders"):
+                timeline.append((created, "provider", "billed", shot, cost))  # the provider's own ledger
+            db.close()
+            timeline.sort(key=lambda x: x[0])
+            events = [[p, ev, shot] + ([cost] if cost is not None else []) for _, p, ev, shot, cost in timeline]
             out = {
                 "scenario": name, "mode": mode, "code_commit": commit,
                 "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "provider": "simulated", "seed": SEED, "shots": SHOTS, "kept_s": KEPT,
                 "rate_per_billed_s": RATE, **meta,
-                "events": events,
+                "events": events,  # [proc, event, shot(, cost)] in time order; "billed" rows come from the ledger
                 "ledger": [[r["shot"], r["cost"]] for r in ledger_rows(work)],
             }
             if mode == "harness":
