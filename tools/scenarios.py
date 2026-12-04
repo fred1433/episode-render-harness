@@ -46,11 +46,13 @@ def _worker(mode, work, trace, proc, extra):
 
 
 def run_kill(mode, work, trace, kill_at=37, shots=100, no_lookup_after=False,
-             timeout_rate=0.03, seed=37, wait_s=300):
+             timeout_rate=0.03, seed=37, wait_s=300, lease_s=3.0):
     """First worker: the provider bills shot `kill_at` and never answers. The test kills
-    the worker process (SIGKILL), then starts a second worker on the same folders."""
+    the worker process (SIGKILL), then starts a second worker on the same folders.
+    The second worker leaves shot `kill_at` alone until the dead worker's lease expires."""
     os.makedirs(work, exist_ok=True)
-    common = ["--shots", str(shots), "--timeout-rate", str(timeout_rate), "--seed", str(seed)]
+    common = ["--shots", str(shots), "--timeout-rate", str(timeout_rate), "--seed", str(seed),
+              "--lease-s", str(lease_s)]
     first = _worker(mode, work, trace, "first-run", common + ["--hang-on", str(kill_at)])
     deadline = time.time() + wait_s
     while orders_for(work, kill_at) < 1:

@@ -29,10 +29,12 @@ def main(argv=None):
     ap.add_argument("--hang-on", default="", help="shots whose answer never returns, e.g. 37")
     ap.add_argument("--lose-on", default="", help="shots whose answer is lost after billing")
     ap.add_argument("--truncate-on", default="", help="shots returned shorter than billed")
+    ap.add_argument("--lease-s", type=float, default=30.0,
+                    help="seconds a shot in flight stays reserved to its worker; must outlast a provider call")
     ap.add_argument("--no-lookup", action="store_true", help="provider cannot find an order by key")
     a = ap.parse_args(argv)
-    if a.shots < 1 or a.kept <= 0:
-        ap.error("--shots must be at least 1 and --kept above 0")
+    if a.shots < 1 or a.kept <= 0 or a.lease_s <= 0:
+        ap.error("--shots must be at least 1, --kept and --lease-s above 0")
     os.makedirs(a.work, exist_ok=True)
     try:
         provider = SimulatedProvider(a.work, seed=a.seed, timeout_rate=a.timeout_rate,
@@ -45,7 +47,7 @@ def main(argv=None):
     if a.mode == "naive":
         run_naive(provider, a.shots, a.kept, trace, cap=a.cap)
     else:
-        h = Harness(a.work, provider, trace, cap=a.cap, worker=a.proc)
+        h = Harness(a.work, provider, trace, cap=a.cap, worker=a.proc, lease_s=a.lease_s)
         h.plan(a.shots, a.kept)
         h.run()
     return 0

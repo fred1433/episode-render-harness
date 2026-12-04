@@ -21,7 +21,7 @@ from tools.scenarios import harness_states, ledger_rows, run_inproc, run_kill  #
 
 SHOTS, KEPT, RATE, SEED = 100, 6.0, 0.17, 37
 KEEP = {"submitting", "verified", "marked_ready", "response_lost", "retry_new_order", "killed",
-        "resume", "recovered_by_key", "unknown_blocked", "rejected_short_clip", "cap_block", "stopped"}
+        "resume", "lease_held", "lease_taken_over", "on_hold", "recovered_by_key", "unknown_blocked", "rejected_short_clip", "cap_block", "stopped"}
 
 
 def git(*args):
@@ -56,10 +56,11 @@ def main():
             work, trace = os.path.join(tmp, "work"), os.path.join(tmp, "trace.jsonl")
             meta = scenario(name, mode, work, trace)
             timeline = []
-            for line in open(trace):
-                e = json.loads(line)
-                if e["event"] in KEEP:
-                    timeline.append((e["t"], e["proc"], e["event"], e["shot"], None))
+            with open(trace) as f:
+                for line in f:
+                    e = json.loads(line)
+                    if e["event"] in KEEP:
+                        timeline.append((e["t"], e["proc"], e["event"], e["shot"], None))
             db = sqlite3.connect(os.path.join(work, "provider_ledger.db"))
             for created, shot, cost in db.execute("select created, shot, cost from orders"):
                 timeline.append((created, "provider", "billed", shot, cost))  # the provider's own ledger

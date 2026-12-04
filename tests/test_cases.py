@@ -73,10 +73,15 @@ class Cases(Case):
         self.assertTrue(self.events("cap_block"))
 
     def test_naive_cap_ignores_lost_orders(self):
-        """Documents the defect planted in render/naive.py."""
-        run_inproc("naive", self.work, self.trace, shots=10, cap=5.5, lose_on=[2])
-        spend = sum(r["cost"] for r in ledger_rows(self.work))
-        self.assertGreater(spend, 5.5)
+        """Documents the defect planted in render/naive.py. The cap is a whole number of
+        orders, so checking after spending alone does not cross it: only the lost order does."""
+        cap = 5 * PRICE
+        control = self.work + "-control"
+        run_inproc("naive", control, self.trace, shots=10, cap=cap)
+        self.assertLessEqual(round(sum(r["cost"] for r in ledger_rows(control)), 2), cap)
+        run_inproc("naive", self.work, self.trace, shots=10, cap=cap, lose_on=[2])
+        spend = round(sum(r["cost"] for r in ledger_rows(self.work)), 2)
+        self.assertEqual(spend, round(cap + PRICE, 2))
 
     def test_late_result_for_an_older_version_is_ignored(self):
         h, p = self.harness()

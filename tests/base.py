@@ -22,5 +22,6 @@ class Case(unittest.TestCase):
         import json
         if not os.path.exists(self.trace):
             return []
-        rows = [json.loads(l) for l in open(self.trace)]
+        with open(self.trace) as f:
+            rows = [json.loads(l) for l in f]
         return [r for r in rows if name is None or r["event"] == name]

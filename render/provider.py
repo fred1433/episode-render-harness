@@ -14,6 +14,7 @@ Price: rate_per_s per billed second, billed seconds rounded up to a whole
 second with a minimum of 3 s (the shape of the Kling 3.0 Pro rule on Runway's
 API grid: 3-15 s, 17 credits/s with audio, 1 credit = $0.01).
 """
+import contextlib
 import json
 import math
 import os
@@ -59,10 +60,14 @@ class SimulatedProvider:
                 task_id text primary key, client_key text, shot int, version int,
                 billed_s int, cost real, clip text, created real)""")
 
+    @contextlib.contextmanager
     def _db(self):
         db = sqlite3.connect(self.db_path, timeout=30, isolation_level=None)
-        db.execute("pragma journal_mode=wal")
-        return db
+        try:
+            db.execute("pragma journal_mode=wal")
+            yield db
+        finally:
+            db.close()
 
     def billed_seconds(self, seconds):
         return min(self.max_s, max(self.min_s, math.ceil(seconds)))
@@ -135,6 +140,6 @@ if __name__ == "__main__":
         sys.exit("usage: python3 -m render.provider <work folder>")
     if not os.path.exists(os.path.join(sys.argv[1], "provider_ledger.db")):
         sys.exit(f"no provider ledger in {sys.argv[1]}")
-    db = sqlite3.connect(os.path.join(sys.argv[1], "provider_ledger.db"))
-    rows = [dict(zip(("shot", "cost"), r)) for r in db.execute("select shot, cost from orders order by created")]
+    with contextlib.closing(sqlite3.connect(os.path.join(sys.argv[1], "provider_ledger.db"))) as db:
+        rows = [dict(zip(("shot", "cost"), r)) for r in db.execute("select shot, cost from orders order by created")]
     print(json.dumps(ledger_summary(rows), indent=2))

@@ -4,6 +4,8 @@ It is not taken from any real codebase. Each defect is deliberate and has a test
   - progress lives in memory, so a restart begins again at shot 1
   - every attempt gets a fresh random key, so a retry after a lost answer is a new order
   - the budget counts only results received, not orders whose answer was lost
+  - the budget is checked before an order against what was already spent, not
+    against what the next order will add, so the last order can cross the cap
   - a clip is 'ready' as soon as the provider says SUCCEEDED; nobody measures it
 """
 import uuid
